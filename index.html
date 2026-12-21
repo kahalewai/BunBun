@@ -161,7 +161,9 @@ kbd{display:inline-block;min-width:26px;text-align:center;padding:0 6px;border:2
         <li><span>Food pellet from the pit</span><span>+10 each</span></li>
         <li><span>Bite of hay</span><span>+10 each</span></li>
         <li><span>Wire, carpet, cardboard</span><span>−20 if Charlie eats it</span></li>
-        <li><span>Kitchen food</span><span>No points. All food fills the tummy, and a full tummy starts the 10 second pellet countdown</span></li>
+        <li><span>BunnyBerries, strawberry</span><span>+10 each</span></li>
+        <li><span>Romaine lettuce</span><span>+20 each</span></li>
+        <li><span>Full tummy</span><span>All food fills the tummy. When it is full, the 10 second pellet countdown starts</span></li>
         <li><span>In the pen</span><span>Hay is always there to eat. Standing at the water bowl refills the zoomie meter</span></li>
       </ul>
     </div>
@@ -289,6 +291,7 @@ function build(scene,renderer){
     Sp(g,.09,M.ceramic,.3,2.0,0,[1,1.2,1]);}
   {const g=grp(G,4.6,2.75,-PI/2+.2),f=fabric('#c98a3a');Bx(g,.82,.26,.8,f,0,.27,0,.07);Bx(g,.82,.56,.22,f,0,.6,-.3,.1);for(const s of [-1,1]){Bx(g,.18,.42,.8,f,s*.36,.45,0,.08);for(const z of [-.3,.3])Cy(g,.026,.02,.13,M.walnut,s*.34,.065,z)}Bx(g,.46,.16,.5,fabric('#d49a4a'),0,.47,.06,.07)}
   {const g=grp(G,5.62,.5,0);Cy(g,.16,.17,.025,M.dark,0,.013,0);Cy(g,.012,.012,1.5,M.brass,0,.76,0,null,12);add(g,new T.CylinderGeometry(.16,.24,.3,32,1,true),new T.MeshStandardMaterial({color:'#f6e8cc',emissive:'#ffcf8a',emissiveIntensity:.75,side:T.DoubleSide,roughness:1}),0,1.56,0).castShadow=false;const l=new T.PointLight('#ffd09a',.9,6,1.6);l.position.set(0,1.5,0);g.add(l)}
+  tube(G,[[5.62,.03,.5],[5.78,.014,.36],[6.0,.014,.2],[6.3,.014,.15],[6.55,.014,.12],[6.62,.15,.04],[6.62,.3,.03]],.009,M.rubber);Bx(G,.07,.11,.03,M.white,6.62,.3,.02);
   const plant=(x,z,s)=>{const g=grp(G,x,z,0);g.scale.setScalar(s);Cy(g,.17,.13,.3,mat('#c9654a',{roughness:.6}),0,.15,0);Cy(g,.155,.155,.02,mat('#3a2a1e',{roughness:1}),0,.295,0);for(let i=0;i<16;i++){const a=i*2.4,t=.35+q()*.75,L=.3+q()*.25,e=Sp(g,1,M.leaf,Math.cos(a)*Math.sin(t)*L*.6,.3+Math.cos(t)*L*.9,Math.sin(a)*Math.sin(t)*L*.6,[.07,L*.55,.012]);e.rotation.set(0,-a,-t,'YZX')}};
   plant(.62,.62,1.3);
   /* front door (closed off) */
@@ -544,8 +547,8 @@ const sfx={hop(){noise(.05,500,250,.12,'lowpass')},jump(){tone('triangle',300,62
 /* ---------- food, hazards, pellets ---------- */
 const FOOD_PTS=[[7.5,6.5],[8.7,6.2],[9.9,6.9],[9.9,7.9],[7.5,7.6],[7.5,8.7],[8.7,8.95],[9.75,8.9],[7.6,9.5]];
 const HAZ_PTS=[[4.9,4.4],[1.8,4.2],[3.6,1.6],[5.4,2.0],[4.0,4.7],[1.5,3.9],[10.1,4.4],[6.9,4.6],[7.0,.8],[9.0,.8],[8.5,4.6],[10.0,3.7],[9.6,12.3],[8.1,12.9],[7.0,13.0],[8.4,15.1],[10.5,12.7],[7.2,10.6],[8.9,11.3]];
-const WIRES=[{x1:3.4,z1:5.15,x2:5.95,z2:5.5,cd:0},{x1:10.1,z1:2.5,x2:10.5,z2:3.25,cd:0},{x1:6,z1:11.95,x2:6.55,z2:12.42,cd:0}];
-const FOODS={berry:{val:12,name:'BunnyBerries'},strawberry:{val:16,name:'Strawberry'},romaine:{val:22,name:'Romaine'}};
+const WIRES=[{x1:3.4,z1:5.15,x2:5.95,z2:5.5,cd:0},{x1:10.1,z1:2.5,x2:10.5,z2:3.25,cd:0},{x1:6,z1:11.95,x2:6.55,z2:12.42,cd:0},{x1:5.7,z1:.05,x2:6.7,z2:.42,cd:0}];
+const FOODS={berry:{val:12,pts:10,name:'BunnyBerries'},strawberry:{val:16,pts:10,name:'Strawberry'},romaine:{val:22,pts:20,name:'Romaine'}};
 let foods=[],hazards=[],hidden=[],falling=[],foodT=1,hazT=0,pitT=8;
 function freePt(list,others,minD){for(let n=0;n<30;n++){const p=list[Math.floor(Math.random()*list.length)];if(Math.hypot(p[0]-b.x,p[1]-b.z)<1.2)continue;if(others.some(o=>Math.hypot(o.x-p[0],o.z-p[1])<minD))continue;return p}return null}
 function spawnFood(){const p=freePt(FOOD_PTS,foods,.5);if(!p)return;const r=Math.random(),type=r<.45?'berry':r<.75?'strawberry':'romaine',g=new T.Group();
@@ -626,7 +629,7 @@ function update(dt){
     if(ip){b.digT=.35;splash(b.x,b.z,.75,8);const h=hidden.findIndex(p=>Math.hypot(p.x-b.x,p.z-b.z)<.45);if(h>=0){hidden.splice(h,1);eat(14);addScore(10,'Food pellet!');S.stats.food++;sfx.munch()}}
     else{const t=nearest(true);
       if(!t)b.eatT=.25;
-      else if(t.kind==='food'){const f=t.o;kill(f.obj);foods.splice(foods.indexOf(f),1);eat(FOODS[f.type].val,FOODS[f.type].name);S.stats.food++;sfx.munch()}
+      else if(t.kind==='food'){const f=t.o;kill(f.obj);foods.splice(foods.indexOf(f),1);eat(FOODS[f.type].val);addScore(FOODS[f.type].pts,FOODS[f.type].name);S.stats.food++;sfx.munch()}
       else if(t.kind==='hay'){if(S.tummy<100){eat(10);addScore(10,'Hay!');b.eatCD=.8;sfx.munch()}else pop('Full!','#d8c3a8',b.x,b.y+.7,b.z)}
       else if(t.kind==='haz'){const h=t.o;kill(h.obj);hazards.splice(hazards.indexOf(h),1);b.eatT=.5;addScore(-20,h.type==='cardboard'?'Ate cardboard!':'Ate carpet!');S.stats.haz++;sfx.bad();hazT=5}
       else{b.eatT=.5;addScore(-20,'Chewed a wire!');S.stats.haz++;sfx.bad()}}}}
